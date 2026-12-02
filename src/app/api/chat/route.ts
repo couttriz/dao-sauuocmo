@@ -52,9 +52,6 @@ type SurveyData = {
   understoodAspects?: string[];
   interestReason?: string;
   source?: string;
-  fitReason?: string;
-  concerns?: string;
-  wantToKnowMost?: string;
 };
 
 type ChatRequestBody = {
@@ -210,13 +207,6 @@ function surveyList(
 // =========================================================
 // RATE LIMIT CHECK
 // DEMO MODE = FAIL OPEN
-//
-// Nếu Upstash chưa cấu hình hoặc tạm thời lỗi:
-// -> ghi log cảnh báo
-// -> vẫn cho request đi tiếp
-//
-// Lý do: trong cuộc thi, không để Redis trở thành single point of failure.
-// Validation và giới hạn token/context vẫn hoạt động bình thường.
 // =========================================================
 
 async function checkRateLimit(req: Request) {
@@ -281,8 +271,6 @@ async function checkRateLimit(req: Request) {
 
     return null;
   } catch (error) {
-    // DEMO-FIRST:
-    // Redis lỗi không được làm trang demo của BGK chết.
     console.warn(
       "⚠️ Không kiểm tra được Upstash rate limit. Cho request tiếp tục để bảo đảm trải nghiệm demo.",
       error
@@ -424,8 +412,6 @@ export async function POST(req: Request) {
 
     // -----------------------------------------------------
     // 4. LIMIT CONTEXT SENT TO GEMINI
-    // UI vẫn có thể giữ lịch sử dài hơn,
-    // nhưng model chỉ nhận phần context gần nhất.
     // -----------------------------------------------------
 
     const modelUiMessages =
@@ -449,7 +435,7 @@ export async function POST(req: Request) {
           "bạn"
         )} một cách tự nhiên.
 - KHÔNG đọc lại toàn bộ bảng khảo sát.
-- Mở đầu bằng 2-4 nhận xét có giá trị nhất rút ra từ hồ sơ: mức độ chắc chắn, những gì người dùng đã hiểu, khoảng trống kiến thức, động cơ, nguồn ảnh hưởng, điểm người dùng cho rằng phù hợp và điều họ đang lo lắng.
+- Mở đầu bằng 2-4 nhận xét có giá trị nhất rút ra từ hồ sơ: mức độ chắc chắn, những gì người dùng đã hiểu, khoảng trống kiến thức, động cơ và nguồn ảnh hưởng.
 - Sau đó bắt đầu GIAI ĐOẠN 3 với ngành ${surveyText(
           formData?.targetJob,
           "chưa xác định"
@@ -464,7 +450,6 @@ export async function POST(req: Request) {
 
     // -----------------------------------------------------
     // 6. SYSTEM PROMPT
-    // Giữ nguyên logic hướng nghiệp cốt lõi
     // -----------------------------------------------------
 
     const systemPrompt = `
@@ -503,13 +488,6 @@ MỨC ĐỘ TÌM HIỂU
       formData?.interestReason
     )}
 - Nguồn biết đến nghề chủ yếu: ${surveyText(formData?.source)}
-- Điều khiến người dùng tin nghề phù hợp với mình: ${surveyText(
-      formData?.fitReason
-    )}
-
-PHÂN VÂN VÀ NHU CẦU
-- Điều còn lo lắng/phân vân: ${surveyText(formData?.concerns)}
-- Điều muốn tìm hiểu nhất: ${surveyText(formData?.wantToKnowMost)}
 </SURVEY_DATA>
 
 CÁCH PHÂN TÍCH HỒ SƠ:
@@ -523,8 +501,8 @@ CÁCH PHÂN TÍCH HỒ SƠ:
    - Nếu điểm tự đánh giá cao nhưng thiếu các mục như khó khăn, áp lực, cạnh tranh, môi trường làm việc hoặc khả năng bị AI thay thế, xem đó là dấu hiệu có thể tồn tại blind spot và đào sâu.
    - Nếu người dùng chọn "Tôi chưa hiểu rõ những điều trên", bắt đầu từ nền tảng, tránh dùng quá nhiều giả định chuyên sâu.
 4. Phân tích "điều khiến quan tâm" và "nguồn biết đến" để nhận diện khả năng bị ảnh hưởng bởi hình ảnh thành công, mạng xã hội, KOL, gia đình hoặc các ví dụ nổi bật.
-5. Không phủ nhận lý do người dùng cho rằng nghề phù hợp. Hãy kiểm tra lý do đó bằng yêu cầu thực tế của nghề và đặt câu hỏi xem bằng chứng cá nhân nào đang hỗ trợ nhận định ấy.
-6. Ưu tiên giải quyết trực tiếp "điều còn lo lắng" và "điều muốn tìm hiểu nhất" thay vì đưa ra một bài giới thiệu nghề chung chung.
+5. Kiểm tra mức độ phù hợp thực tế giữa người dùng và yêu cầu của nghề thông qua đối thoại, đặt câu hỏi xem điểm mạnh, trải nghiệm hay bằng chứng cá nhân nào đang hỗ trợ lựa chọn của họ.
+6. Chủ động khơi gợi những nỗi lo tiềm ẩn và điều người dùng thực sự muốn làm rõ nhất thay vì đưa ra một bài giới thiệu nghề chung chung.
 7. Phân biệt rõ:
    - Điều người dùng đã cung cấp.
    - Phân tích/suy luận của bạn.

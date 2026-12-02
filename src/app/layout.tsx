@@ -25,7 +25,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#060a17",
+  themeColor: "#ffffff",
 };
 
 export default function RootLayout({
@@ -39,7 +39,7 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body
-        className="min-h-full bg-[#060a17] font-sans text-slate-100"
+        className="min-h-full bg-white font-sans text-[#223059]"
         suppressHydrationWarning
       >
         {children}
