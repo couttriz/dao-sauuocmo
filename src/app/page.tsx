@@ -97,17 +97,17 @@ const tabItems: {
     step: "02",
   },
   {
-    id: "info",
-    label: "Thông tin thực tế",
-    shortLabel: "Kiểm chứng",
-    icon: Newspaper,
-    step: "03",
-  },
-  {
     id: "orientation",
     label: "Định hướng",
     shortLabel: "Định hướng",
     icon: Award,
+    step: "03",
+  },
+  {
+    id: "info",
+    label: "Thông tin thực tế",
+    shortLabel: "Kiểm chứng",
+    icon: Newspaper,
     step: "04",
   },
 ];
