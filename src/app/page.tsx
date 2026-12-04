@@ -12,6 +12,7 @@ import ReactMarkdown from "react-markdown";
 import {
   AlertTriangle,
   ArrowRight,
+  Award,
   Bot,
   CheckCircle2,
   ChevronRight,
@@ -32,8 +33,11 @@ import {
   Target,
   User,
 } from "lucide-react";
+import OrientationSection, {
+  type OrientationResult,
+} from "@/components/OrientationSection";
 
-type ActiveTab = "survey" | "chat" | "info";
+type ActiveTab = "survey" | "chat" | "info" | "orientation";
 
 const decisionOptions = [
   "Tôi đã quyết định và gần như chắc chắn",
@@ -99,6 +103,13 @@ const tabItems: {
     icon: Newspaper,
     step: "03",
   },
+  {
+    id: "orientation",
+    label: "Định hướng",
+    shortLabel: "Định hướng",
+    icon: Award,
+    step: "04",
+  },
 ];
 
 const contactList = [
@@ -157,6 +168,8 @@ export default function Home() {
     source: sourceOptions[0],
   });
   const [isFormSubmitted, setIsFormSubmitted] = useState(false);
+  const [orientationResult, setOrientationResult] =
+    useState<OrientationResult | null>(null);
   const [input, setInput] = useState("");
 
   const {
@@ -253,13 +266,14 @@ export default function Home() {
 
   const handleReset = () => {
     const confirmed = confirm(
-      "Bạn có chắc chắn muốn đổi ngành nghề khác? Cuộc trò chuyện hiện tại sẽ bị đặt lại."
+      "Bạn có chắc chắn muốn đổi ngành nghề khác? Cuộc trò chuyện và kết quả Định hướng hiện tại sẽ bị đặt lại."
     );
 
     if (!confirmed) return;
 
     setMessages([]);
     setInput("");
+    setOrientationResult(null);
     setIsFormSubmitted(false);
     setActiveTab("survey");
   };
@@ -322,7 +336,10 @@ export default function Home() {
 
   return (
     <div className="app-shell min-h-screen text-[#223059]">
-      <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
+      <div
+        className="pointer-events-none fixed inset-0 overflow-hidden"
+        aria-hidden="true"
+      >
         <div className="ambient-orb ambient-orb-one" />
         <div className="ambient-orb ambient-orb-two" />
         <div className="soft-grid absolute inset-0 opacity-60" />
@@ -358,7 +375,9 @@ export default function Home() {
             <div className="flex max-w-[46%] items-center gap-2 rounded-full border border-[#7186d4]/30 bg-[#d8e7e9]/55 px-2.5 py-2 sm:max-w-sm sm:px-3">
               <Target className="h-4 w-4 shrink-0 text-[#42589c]" />
               <div className="min-w-0 text-xs">
-                <span className="hidden text-[#5a6a8f] sm:inline">Đang phân tích · </span>
+                <span className="hidden text-[#5a6a8f] sm:inline">
+                  Đang phân tích ·{" "}
+                </span>
                 <span className="block truncate font-semibold text-[#223059] sm:inline">
                   {formData.targetJob}
                 </span>
@@ -378,20 +397,24 @@ export default function Home() {
       </header>
 
       <div className="relative z-30 hidden border-b border-[#42589c]/10 bg-white/75 backdrop-blur-lg md:block">
-        <nav className="mx-auto flex max-w-6xl items-center gap-2 px-6 py-2.5" aria-label="Quy trình định hướng">
+        <nav
+          className="mx-auto flex max-w-6xl items-center gap-2 px-6 py-2.5"
+          aria-label="Quy trình định hướng"
+        >
           {tabItems.map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
             const completed =
               (tab.id === "survey" && isFormSubmitted) ||
-              (tab.id === "chat" && messages.length > 0);
+              (tab.id === "chat" && messages.length > 0) ||
+              (tab.id === "orientation" && Boolean(orientationResult));
 
             return (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => goToTab(tab.id)}
-                className={`group flex min-w-0 flex-1 items-center gap-3 rounded-xl border px-4 py-3 text-left transition-all duration-200 ${
+                className={`group flex min-w-0 flex-1 items-center gap-3 rounded-xl border px-3.5 py-3 text-left transition-all duration-200 ${
                   active
                     ? "border-[#7186d4]/45 bg-gradient-to-r from-[#d8e7e9]/75 to-[#f7f3b5]/45 shadow-[0_8px_24px_rgba(66,88,156,0.08)]"
                     : "border-transparent hover:border-[#42589c]/15 hover:bg-[#d8e7e9]/30"
@@ -403,23 +426,39 @@ export default function Home() {
                     active
                       ? "bg-[#42589c] text-white shadow-md shadow-[#42589c]/25"
                       : completed
-                        ? "bg-[#f7f3b5] text-[#223059] border border-[#d3ca78]/60"
+                        ? "border border-[#d3ca78]/60 bg-[#f7f3b5] text-[#223059]"
                         : "bg-[#d8e7e9]/60 text-[#5a6a8f]"
                   }`}
                 >
-                  {completed && !active ? <CheckCircle2 className="h-4 w-4 text-[#42589c]" /> : <Icon className="h-4 w-4" />}
+                  {completed && !active ? (
+                    <CheckCircle2 className="h-4 w-4 text-[#42589c]" />
+                  ) : (
+                    <Icon className="h-4 w-4" />
+                  )}
                 </div>
 
                 <div className="min-w-0">
-                  <p className={`text-[10px] font-bold uppercase tracking-[0.18em] ${active ? "text-[#42589c]" : "text-[#7a88a8]"}`}>
+                  <p
+                    className={`text-[10px] font-bold uppercase tracking-[0.18em] ${
+                      active ? "text-[#42589c]" : "text-[#7a88a8]"
+                    }`}
+                  >
                     Bước {tab.step}
                   </p>
-                  <p className={`truncate text-sm font-semibold ${active ? "text-[#223059]" : "text-[#5a6a8f] group-hover:text-[#223059]"}`}>
+                  <p
+                    className={`truncate text-sm font-semibold ${
+                      active
+                        ? "text-[#223059]"
+                        : "text-[#5a6a8f] group-hover:text-[#223059]"
+                    }`}
+                  >
                     {tab.label}
                   </p>
                 </div>
 
-                {active && <ChevronRight className="ml-auto h-4 w-4 shrink-0 text-[#42589c]" />}
+                {active && (
+                  <ChevronRight className="ml-auto h-4 w-4 shrink-0 text-[#42589c]" />
+                )}
               </button>
             );
           })}
@@ -440,7 +479,9 @@ export default function Home() {
                     Cho AI hiểu bạn và cách bạn đang nhìn về nghề.
                   </h2>
                   <p className="mt-2 max-w-2xl text-sm leading-6 text-[#5a6a8f] sm:text-[15px]">
-                    Bộ câu hỏi này giúp AI biết bạn đang ở giai đoạn nào, đã hiểu nghề tới đâu và những điểm nào cần được đào sâu hoặc phản biện.
+                    Bộ câu hỏi này giúp AI biết bạn đang ở giai đoạn nào, đã
+                    hiểu nghề tới đâu và những điểm nào cần được đào sâu hoặc
+                    phản biện.
                   </p>
                 </div>
 
@@ -451,7 +492,10 @@ export default function Home() {
               </div>
             </div>
 
-            <form onSubmit={handleSubmitForm} className="space-y-8 px-5 py-6 sm:px-7 sm:py-7 lg:px-8 lg:py-8">
+            <form
+              onSubmit={handleSubmitForm}
+              className="space-y-8 px-5 py-6 sm:px-7 sm:py-7 lg:px-8 lg:py-8"
+            >
               {/* 01 - ABOUT YOU */}
               <div className="space-y-5">
                 <div className="flex items-start gap-3 border-b border-[#42589c]/10 pb-4">
@@ -461,7 +505,8 @@ export default function Home() {
                   <div>
                     <h3 className="font-bold text-[#223059]">Về bạn</h3>
                     <p className="mt-1 text-xs leading-5 text-[#6b7a9e]">
-                      Một chút bối cảnh để AI điều chỉnh cách tư vấn phù hợp với độ tuổi và giai đoạn học tập.
+                      Một chút bối cảnh để AI điều chỉnh cách tư vấn phù hợp với
+                      độ tuổi và giai đoạn học tập.
                     </p>
                   </div>
                 </div>
@@ -547,9 +592,12 @@ export default function Home() {
                     02
                   </span>
                   <div>
-                    <h3 className="font-bold text-[#223059]">Nghề bạn đang hướng tới</h3>
+                    <h3 className="font-bold text-[#223059]">
+                      Nghề bạn đang hướng tới
+                    </h3>
                     <p className="mt-1 text-xs leading-5 text-[#6b7a9e]">
-                      Xác định lĩnh vực, vị trí cụ thể và mức độ chắc chắn hiện tại của bạn.
+                      Xác định lĩnh vực, vị trí cụ thể và mức độ chắc chắn hiện
+                      tại của bạn.
                     </p>
                   </div>
                 </div>
@@ -557,7 +605,8 @@ export default function Home() {
                 <fieldset className="space-y-3">
                   <label htmlFor="target-job" className="field-label">
                     <span className="field-number">4</span>
-                    Hiện tại bạn đang quan tâm hoặc muốn theo đuổi nghề/ngành nào?
+                    Hiện tại bạn đang quan tâm hoặc muốn theo đuổi nghề/ngành
+                    nào?
                     <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -580,7 +629,8 @@ export default function Home() {
                 <fieldset className="space-y-3">
                   <label htmlFor="target-position" className="field-label">
                     <span className="field-number">5</span>
-                    Bạn đang hướng tới vị trí/công việc cụ thể nào trong lĩnh vực đó?
+                    Bạn đang hướng tới vị trí/công việc cụ thể nào trong lĩnh
+                    vực đó?
                   </label>
                   <input
                     id="target-position"
@@ -597,7 +647,8 @@ export default function Home() {
                     className="form-control"
                   />
                   <p className="text-xs leading-5 text-[#6b7a9e]">
-                    Nếu chưa biết vị trí cụ thể, bạn có thể để trống. AI sẽ giúp bạn bóc tách các hướng bên trong ngành.
+                    Nếu chưa biết vị trí cụ thể, bạn có thể để trống. AI sẽ giúp
+                    bạn bóc tách các hướng bên trong ngành.
                   </p>
                 </fieldset>
 
@@ -622,7 +673,9 @@ export default function Home() {
                               decisionStage: option,
                             }))
                           }
-                          className={`motivation-card ${selected ? "motivation-card-active" : ""}`}
+                          className={`motivation-card ${
+                            selected ? "motivation-card-active" : ""
+                          }`}
                           aria-pressed={selected}
                         >
                           <span className="flex min-w-0 items-start gap-3 pr-3">
@@ -654,9 +707,12 @@ export default function Home() {
                     03
                   </span>
                   <div>
-                    <h3 className="font-bold text-[#223059]">Bạn đã hiểu nghề tới đâu?</h3>
+                    <h3 className="font-bold text-[#223059]">
+                      Bạn đã hiểu nghề tới đâu?
+                    </h3>
                     <p className="mt-1 text-xs leading-5 text-[#6b7a9e]">
-                      AI sẽ dùng phần này để phát hiện khoảng trống kiến thức thay vì giải thích lại những điều bạn đã biết.
+                      AI sẽ dùng phần này để phát hiện khoảng trống kiến thức
+                      thay vì giải thích lại những điều bạn đã biết.
                     </p>
                   </div>
                 </div>
@@ -678,13 +734,17 @@ export default function Home() {
                       }
                       className="form-control appearance-none pr-11"
                     >
-                      <option value="Mới bắt đầu tìm hiểu">Mới bắt đầu tìm hiểu</option>
+                      <option value="Mới bắt đầu tìm hiểu">
+                        Mới bắt đầu tìm hiểu
+                      </option>
                       <option value="Dưới 1 tháng">Dưới 1 tháng</option>
                       <option value="Từ 1 - 3 tháng">Từ 1 đến 3 tháng</option>
                       <option value="Từ 3 - 6 tháng">Từ 3 đến 6 tháng</option>
                       <option value="Từ 6 - 12 tháng">Từ 6 đến 12 tháng</option>
                       <option value="Trên 1 năm">Trên 1 năm</option>
-                      <option value="Đang trực tiếp học/làm trong lĩnh vực">Đang trực tiếp học/làm trong lĩnh vực</option>
+                      <option value="Đang trực tiếp học/làm trong lĩnh vực">
+                        Đang trực tiếp học/làm trong lĩnh vực
+                      </option>
                     </select>
                   </div>
                 </fieldset>
@@ -694,10 +754,12 @@ export default function Home() {
                     <div>
                       <legend className="field-label">
                         <span className="field-number">8</span>
-                        Bạn tự đánh giá mức độ hiểu biết của mình về nghề này như thế nào?
+                        Bạn tự đánh giá mức độ hiểu biết của mình về nghề này
+                        như thế nào?
                       </legend>
                       <p className="mt-1.5 pl-9 text-xs leading-5 text-[#5a6a8f]">
-                        Chấm trên thang điểm 10. AI sẽ đối chiếu điểm này với những khía cạnh bạn đã tìm hiểu.
+                        Chấm trên thang điểm 10. AI sẽ đối chiếu điểm này với
+                        những khía cạnh bạn đã tìm hiểu.
                       </p>
                     </div>
 
@@ -732,21 +794,27 @@ export default function Home() {
                   <div className="flex flex-wrap items-end justify-between gap-2">
                     <legend className="field-label">
                       <span className="field-number">9</span>
-                      Bạn cảm thấy mình hiểu rõ những khía cạnh nào của nghề này?
+                      Bạn cảm thấy mình hiểu rõ những khía cạnh nào của nghề
+                      này?
                     </legend>
-                    <span className="text-xs text-[#6b7a9e]">Có thể chọn nhiều</span>
+                    <span className="text-xs text-[#6b7a9e]">
+                      Có thể chọn nhiều
+                    </span>
                   </div>
 
                   <div className="grid gap-2.5 sm:grid-cols-2">
                     {understoodAspectOptions.map((option) => {
-                      const selected = formData.understoodAspects.includes(option);
+                      const selected =
+                        formData.understoodAspects.includes(option);
 
                       return (
                         <button
                           type="button"
                           key={option}
                           onClick={() => handleAspectToggle(option)}
-                          className={`motivation-card ${selected ? "motivation-card-active" : ""}`}
+                          className={`motivation-card ${
+                            selected ? "motivation-card-active" : ""
+                          }`}
                           aria-pressed={selected}
                         >
                           <span className="pr-3 text-left">{option}</span>
@@ -773,9 +841,12 @@ export default function Home() {
                     04
                   </span>
                   <div>
-                    <h3 className="font-bold text-[#223059]">Điều gì đang ảnh hưởng tới lựa chọn của bạn?</h3>
+                    <h3 className="font-bold text-[#223059]">
+                      Điều gì đang ảnh hưởng tới lựa chọn của bạn?
+                    </h3>
                     <p className="mt-1 text-xs leading-5 text-[#6b7a9e]">
-                      Đây là phần giúp AI phân biệt giữa sở thích thật, kỳ vọng và ảnh hưởng bên ngoài.
+                      Đây là phần giúp AI phân biệt giữa sở thích thật, kỳ vọng
+                      và ảnh hưởng bên ngoài.
                     </p>
                   </div>
                 </div>
@@ -832,7 +903,9 @@ export default function Home() {
                   <Sparkles className="h-4.5 w-4.5 text-[#f7f3b5]" />
                 </span>
                 <span className="min-w-0 flex-1 text-left">
-                  <span className="block font-bold">Hoàn tất khảo sát & bắt đầu phân tích</span>
+                  <span className="block font-bold">
+                    Hoàn tất khảo sát &amp; bắt đầu phân tích
+                  </span>
                   <span className="mt-0.5 block text-xs font-medium text-[#d8e7e9]">
                     AI sẽ dùng toàn bộ hồ sơ trên để xác định điểm cần đào sâu
                   </span>
@@ -850,11 +923,18 @@ export default function Home() {
                 <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl border border-[#7186d4]/30 bg-[#d8e7e9]/60 text-[#42589c]">
                   <CircleHelp className="h-7 w-7" />
                 </div>
-                <h3 className="mt-5 text-xl font-bold text-[#223059]">Chưa có dữ liệu khảo sát</h3>
+                <h3 className="mt-5 text-xl font-bold text-[#223059]">
+                  Chưa có dữ liệu khảo sát
+                </h3>
                 <p className="mt-2 text-sm leading-6 text-[#5a6a8f]">
-                  Hoàn thành bước 1 trước để AI có đủ bối cảnh và không trả lời theo kiểu chung chung.
+                  Hoàn thành bước 1 trước để AI có đủ bối cảnh và không trả lời
+                  theo kiểu chung chung.
                 </p>
-                <button type="button" onClick={() => setActiveTab("survey")} className="secondary-cta mt-6">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("survey")}
+                  className="secondary-cta mt-6"
+                >
                   Về bước khảo sát
                   <ArrowRight className="h-4 w-4" />
                 </button>
@@ -868,14 +948,24 @@ export default function Home() {
                       <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-white bg-emerald-400" />
                     </div>
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-bold text-[#223059]">AI Hướng nghiệp</p>
+                      <p className="truncate text-sm font-bold text-[#223059]">
+                        AI Hướng nghiệp
+                      </p>
                       <p className="truncate text-xs text-[#5a6a8f]">
-                        Đang phân tích: <span className="font-semibold text-[#223059]">{careerDisplay}</span>
+                        Đang phân tích:{" "}
+                        <span className="font-semibold text-[#223059]">
+                          {careerDisplay}
+                        </span>
                       </p>
                     </div>
                   </div>
 
-                  <button type="button" onClick={handleReset} className="ghost-button shrink-0" title="Đổi ngành nghề">
+                  <button
+                    type="button"
+                    onClick={handleReset}
+                    className="ghost-button shrink-0"
+                    title="Đổi ngành nghề"
+                  >
                     <RotateCcw className="h-4 w-4" />
                     <span className="hidden sm:inline">Đổi ngành</span>
                   </button>
@@ -897,7 +987,9 @@ export default function Home() {
                         Bắt đầu với {careerDisplay}
                       </h3>
                       <p className="mt-2 max-w-md text-sm leading-6 text-[#5a6a8f]">
-                        AI sẽ nhìn cả cơ hội lẫn những phần ít được kể: cạnh tranh, áp lực, rào cản và khả năng phù hợp với chính bạn.
+                        AI sẽ nhìn cả cơ hội lẫn những phần ít được kể: cạnh
+                        tranh, áp lực, rào cản và khả năng phù hợp với chính
+                        bạn.
                       </p>
                       <button
                         type="button"
@@ -917,19 +1009,26 @@ export default function Home() {
                       const isUser = message.role === "user";
 
                       return (
-                        <div key={message.id} className={`flex items-end gap-2.5 ${isUser ? "justify-end" : "justify-start"}`}>
+                        <div
+                          key={message.id}
+                          className={`flex items-end gap-2.5 ${
+                            isUser ? "justify-end" : "justify-start"
+                          }`}
+                        >
                           {!isUser && (
                             <div className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[#42589c] text-white shadow-md shadow-[#42589c]/15">
                               <Bot className="h-4 w-4" />
                             </div>
                           )}
 
-                          <div className={`max-w-[88%] sm:max-w-[78%] ${isUser ? "order-first" : ""}`}>
+                          <div
+                            className={`max-w-[88%] sm:max-w-[78%] ${
+                              isUser ? "order-first" : ""
+                            }`}
+                          >
                             <div
                               className={`message-bubble ${
-                                isUser
-                                  ? "message-user"
-                                  : "message-assistant"
+                                isUser ? "message-user" : "message-assistant"
                               }`}
                             >
                               {message.parts.map((part, index) => {
@@ -937,14 +1036,20 @@ export default function Home() {
 
                                 if (isUser) {
                                   return (
-                                    <p key={`${message.id}-${index}`} className="whitespace-pre-wrap">
+                                    <p
+                                      key={`${message.id}-${index}`}
+                                      className="whitespace-pre-wrap"
+                                    >
                                       {part.text}
                                     </p>
                                   );
                                 }
 
                                 return (
-                                  <div key={`${message.id}-${index}`} className="ai-markdown">
+                                  <div
+                                    key={`${message.id}-${index}`}
+                                    className="ai-markdown"
+                                  >
                                     <ReactMarkdown>{part.text}</ReactMarkdown>
                                   </div>
                                 );
@@ -1001,7 +1106,10 @@ export default function Home() {
                   </div>
                 </div>
 
-                <form onSubmit={handleSubmit} className="border-t border-[#42589c]/10 bg-[#f8fbfc]/90 p-3 backdrop-blur-xl sm:p-4">
+                <form
+                  onSubmit={handleSubmit}
+                  className="border-t border-[#42589c]/10 bg-[#f8fbfc]/90 p-3 backdrop-blur-xl sm:p-4"
+                >
                   <div className="chat-composer">
                     <textarea
                       ref={chatInputRef}
@@ -1036,11 +1144,14 @@ export default function Home() {
                   </div>
                   <div className="mt-2 flex items-center justify-between gap-3 px-1">
                     <p className="hidden text-[10px] text-[#6b7a9e] sm:block">
-                      Enter để gửi · Shift + Enter để xuống dòng · AI có thể sai, hãy dùng bước Kiểm chứng khi cần.
+                      Enter để gửi · Shift + Enter để xuống dòng · AI có thể
+                      sai, hãy dùng bước Kiểm chứng khi cần.
                     </p>
                     <p
                       className={`ml-auto text-[10px] ${
-                        input.length >= 2800 ? "text-amber-600 font-semibold" : "text-[#6b7a9e]"
+                        input.length >= 2800
+                          ? "font-semibold text-amber-600"
+                          : "text-[#6b7a9e]"
                       }`}
                     >
                       {input.length}/{MAX_MESSAGE_CHARS}
@@ -1065,7 +1176,9 @@ export default function Home() {
                     Đừng chỉ tin AI. Hãy tự kiểm chứng.
                   </h2>
                   <p className="mt-2 max-w-xl text-sm leading-6 text-[#5a6a8f] sm:text-[15px]">
-                    Các từ khóa dưới đây được tạo từ chính ngành bạn chọn để tìm những góc nhìn trái chiều, dữ liệu thị trường và trải nghiệm thật.
+                    Các từ khóa dưới đây được tạo từ chính ngành bạn chọn để tìm
+                    những góc nhìn trái chiều, dữ liệu thị trường và trải nghiệm
+                    thật.
                   </p>
                 </div>
               </div>
@@ -1074,11 +1187,18 @@ export default function Home() {
             {!isFormSubmitted ? (
               <div className="glass-panel rounded-[24px] p-8 text-center sm:p-10">
                 <CircleHelp className="mx-auto h-10 w-10 text-[#7186d4]" />
-                <h3 className="mt-4 font-bold text-[#223059]">Chưa có ngành để kiểm chứng</h3>
+                <h3 className="mt-4 font-bold text-[#223059]">
+                  Chưa có ngành để kiểm chứng
+                </h3>
                 <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#5a6a8f]">
-                  Hoàn thành khảo sát ở bước 1 để hệ thống tạo bộ từ khóa phù hợp.
+                  Hoàn thành khảo sát ở bước 1 để hệ thống tạo bộ từ khóa phù
+                  hợp.
                 </p>
-                <button type="button" onClick={() => setActiveTab("survey")} className="secondary-cta mt-5">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("survey")}
+                  className="secondary-cta mt-5"
+                >
                   Đi tới khảo sát
                   <ArrowRight className="h-4 w-4" />
                 </button>
@@ -1091,9 +1211,12 @@ export default function Home() {
                       <AlertTriangle className="h-5 w-5" />
                     </div>
                     <div>
-                      <h3 className="font-bold text-[#223059]">Từ khóa “giải ảo”</h3>
+                      <h3 className="font-bold text-[#223059]">
+                        Từ khóa “giải ảo”
+                      </h3>
                       <p className="mt-1 text-xs leading-5 text-[#5a6a8f]">
-                        Mở Google để tìm góc khuất, phản biện và dữ liệu trái chiều.
+                        Mở Google để tìm góc khuất, phản biện và dữ liệu trái
+                        chiều.
                       </p>
                     </div>
                   </div>
@@ -1108,7 +1231,9 @@ export default function Home() {
                     ].map((query) => (
                       <a
                         key={query}
-                        href={`https://www.google.com/search?q=${encodeURIComponent(query)}`}
+                        href={`https://www.google.com/search?q=${encodeURIComponent(
+                          query
+                        )}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="query-card group"
@@ -1130,8 +1255,12 @@ export default function Home() {
                       <Compass className="h-5 w-5" />
                     </div>
                     <div>
-                      <h3 className="font-bold text-[#223059]">Nguồn nên kiểm tra</h3>
-                      <p className="mt-1 text-xs text-[#5a6a8f]">Ưu tiên trải nghiệm thật + dữ liệu thị trường.</p>
+                      <h3 className="font-bold text-[#223059]">
+                        Nguồn nên kiểm tra
+                      </h3>
+                      <p className="mt-1 text-xs text-[#5a6a8f]">
+                        Ưu tiên trải nghiệm thật + dữ liệu thị trường.
+                      </p>
                     </div>
                   </div>
 
@@ -1150,14 +1279,21 @@ export default function Home() {
                         text: "Nhắn 1–2 Junior/Mid trên LinkedIn và hỏi điều họ ước mình biết trước khi vào nghề.",
                       },
                     ].map((item, index) => (
-                      <div key={item.title} className="rounded-2xl border border-[#42589c]/12 bg-[#d8e7e9]/25 p-4">
+                      <div
+                        key={item.title}
+                        className="rounded-2xl border border-[#42589c]/12 bg-[#d8e7e9]/25 p-4"
+                      >
                         <div className="flex gap-3">
                           <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-white text-xs font-bold text-[#42589c] shadow-xs">
                             {index + 1}
                           </span>
                           <div>
-                            <h4 className="text-sm font-semibold text-[#223059]">{item.title}</h4>
-                            <p className="mt-1 text-xs leading-5 text-[#5a6a8f]">{item.text}</p>
+                            <h4 className="text-sm font-semibold text-[#223059]">
+                              {item.title}
+                            </h4>
+                            <p className="mt-1 text-xs leading-5 text-[#5a6a8f]">
+                              {item.text}
+                            </p>
                           </div>
                         </div>
                       </div>
@@ -1167,6 +1303,24 @@ export default function Home() {
               </div>
             )}
           </section>
+        )}
+
+        {activeTab === "orientation" && (
+          <OrientationSection
+            isFormSubmitted={isFormSubmitted}
+            targetJob={formData.targetJob}
+            targetPosition={formData.targetPosition}
+            surveyContext={{
+              name: formData.name,
+              age: formData.age,
+              grade: formData.grade,
+              decisionStage: formData.decisionStage,
+            }}
+            result={orientationResult}
+            onResultChange={setOrientationResult}
+            onGoToSurvey={() => setActiveTab("survey")}
+            onResetCareer={handleReset}
+          />
         )}
       </main>
 
@@ -1180,7 +1334,9 @@ export default function Home() {
                   <Phone className="h-5 w-5" />
                 </div>
                 <div>
-                  <h2 className="text-base font-bold text-[#223059]">Liên hệ (Contact)</h2>
+                  <h2 className="text-base font-bold text-[#223059]">
+                    Liên hệ (Contact)
+                  </h2>
                   <p className="text-xs text-[#5a6a8f]">
                     Kết nối trực tiếp với đội ngũ thực hiện dự án
                   </p>
@@ -1218,14 +1374,17 @@ export default function Home() {
                     <Star className="h-5 w-5 fill-[#d3ca78] text-[#d3ca78]" />
                   </div>
                   <div>
-                    <h2 className="text-base font-bold text-[#223059]">Đánh giá & Góp ý</h2>
+                    <h2 className="text-base font-bold text-[#223059]">
+                      Đánh giá &amp; Góp ý
+                    </h2>
                     <p className="text-xs text-[#5a6a8f]">
                       Trải nghiệm của bạn rất quan trọng với chúng tôi
                     </p>
                   </div>
                 </div>
                 <p className="text-sm leading-6 text-[#46567c]">
-                  Dành ít phút điền biểu mẫu đánh giá để giúp hệ thống Đào Sâu Ước Mơ hoàn thiện hơn.
+                  Dành ít phút điền biểu mẫu đánh giá để giúp hệ thống Đào Sâu
+                  Ước Mơ hoàn thiện hơn.
                 </p>
               </div>
 
@@ -1258,7 +1417,9 @@ export default function Home() {
               key={tab.id}
               type="button"
               onClick={() => goToTab(tab.id)}
-              className={`mobile-nav-item ${active ? "mobile-nav-item-active" : ""}`}
+              className={`mobile-nav-item ${
+                active ? "mobile-nav-item-active" : ""
+              }`}
               aria-current={active ? "page" : undefined}
             >
               <span className="relative">
